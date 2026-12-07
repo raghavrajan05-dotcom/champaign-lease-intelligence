@@ -11,7 +11,10 @@ How it's evaluated
   newest scrape of each source (one snapshot, not a time series).
 - 5-fold cross-validation grouped by building: every unit of a building is either
   all in training or all in testing. Without this, near-identical units of the same
-  building leak between train and test and the error looks much better than it is.
+  building leak between train and test and the error looks much better than it is
+  (on the Dec 3, 2026 data: MAE $83 / R² 0.76 leaky vs $145 / 0.50 grouped).
+- Repeated 20 times with a different random assignment of buildings to folds; the
+  report gives the average and the range, so one lucky split can't set the number.
 - Baseline: predict the median rent of the training listings. A model is only
   useful if it beats this.
 """
@@ -27,7 +30,6 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import RidgeCV
 from sklearn.metrics import mean_absolute_error, r2_score
-from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
@@ -37,6 +39,7 @@ from src.normalize import load_all
 NUMERIC = ["beds", "miles_to_quad", "lat", "lon"]
 CATEGORICAL = ["manager", "price_basis"]
 FOLDS = 5
+REPEATS = 20
 REPORT = Path("docs/model_results.md")
 
 
@@ -66,23 +69,34 @@ def _models() -> dict:
             "Gradient boosting": boosting}
 
 
-def evaluate(d: pd.DataFrame, folds: int = FOLDS) -> pd.DataFrame:
-    """Grouped cross-validation: mean and spread of MAE and R² across folds."""
-    X, y, groups = d[NUMERIC + CATEGORICAL], d["rent_per_bed_min"].to_numpy(), d["building"]
-    rows = []
-    for name, make in _models().items():
-        maes, r2s = [], []
-        for train, test in GroupKFold(n_splits=folds).split(X, y, groups):
-            if make is None:
-                pred = np.full(len(test), np.median(y[train]))
-            else:
-                model = make().fit(X.iloc[train], y[train])
-                pred = model.predict(X.iloc[test])
-            maes.append(mean_absolute_error(y[test], pred))
-            r2s.append(r2_score(y[test], pred))
-        rows.append({"model": name, "mae": np.mean(maes), "mae_sd": np.std(maes),
-                     "r2": np.mean(r2s), "r2_sd": np.std(r2s)})
-    return pd.DataFrame(rows)
+def evaluate(d: pd.DataFrame, folds: int = FOLDS, repeats: int = REPEATS,
+             seed: int = 0) -> pd.DataFrame:
+    """Repeated grouped cross-validation. Each repeat assigns buildings to folds at random,
+    predicts every listing once from a model that never saw its building, and scores those
+    predictions. Returns the mean and the min-max range of MAE and R² across repeats."""
+    X, y = d[NUMERIC + CATEGORICAL], d["rent_per_bed_min"].to_numpy()
+    buildings = d["building"].unique()
+    rng = np.random.default_rng(seed)
+    scores = {name: {"mae": [], "r2": []} for name in _models()}
+    for _ in range(repeats):
+        fold_of = dict(zip(buildings, rng.permutation(len(buildings)) % folds))
+        fold = d["building"].map(fold_of).to_numpy()
+        preds = {name: np.empty(len(y)) for name in scores}
+        for f in range(folds):
+            train, test = np.where(fold != f)[0], np.where(fold == f)[0]
+            for name, make in _models().items():
+                if make is None:
+                    preds[name][test] = np.median(y[train])
+                else:
+                    preds[name][test] = make().fit(X.iloc[train], y[train]).predict(X.iloc[test])
+        for name, p in preds.items():
+            scores[name]["mae"].append(mean_absolute_error(y, p))
+            scores[name]["r2"].append(r2_score(y, p))
+    return pd.DataFrame([
+        {"model": name, "mae": np.mean(v["mae"]), "mae_lo": np.min(v["mae"]),
+         "mae_hi": np.max(v["mae"]), "r2": np.mean(v["r2"]), "r2_lo": np.min(v["r2"]),
+         "r2_hi": np.max(v["r2"])}
+        for name, v in scores.items()])
 
 
 def write_report(results: pd.DataFrame, d: pd.DataFrame, path: Path = REPORT) -> None:
@@ -95,16 +109,19 @@ def write_report(results: pd.DataFrame, d: pd.DataFrame, path: Path = REPORT) ->
         f"- Listings: {len(d):,} from {d['building'].nunique():,} buildings and "
         f"{d['manager'].nunique()} managers",
         f"- Median rent per bed: ${d['rent_per_bed_min'].median():,.0f}",
-        f"- Evaluation: {FOLDS}-fold cross-validation grouped by building "
-        "(no building in both train and test)",
+        f"- Evaluation: {FOLDS}-fold cross-validation grouped by building (no building in "
+        f"both train and test), repeated {REPEATS} times with different splits",
         "",
         "| Model | MAE ($/bed/month) | R² |",
         "|---|---|---|",
     ]
     for r in results.itertuples():
-        lines.append(f"| {r.model} | ${r.mae:,.0f} ± {r.mae_sd:,.0f} | {r.r2:.2f} ± {r.r2_sd:.2f} |")
-    lines += ["", "± is the standard deviation across folds. Features: bedrooms, distance to "
-              "the Main Quad, latitude/longitude, manager, and how the price was listed.", ""]
+        lines.append(f"| {r.model} | ${r.mae:,.0f} (range ${r.mae_lo:,.0f}–{r.mae_hi:,.0f}) "
+                     f"| {r.r2:.2f} (range {r.r2_lo:.2f}–{r.r2_hi:.2f}) |")
+    lines += ["", f"Average over {REPEATS} repeats; the range is the lowest and highest repeat. "
+              "Features: bedrooms, distance to the Main Quad, latitude/longitude, manager, and "
+              "how the price was listed. One day's listings, so this measures how well the "
+              "model prices a building it hasn't seen, not how well it forecasts future rents.", ""]
     path.parent.mkdir(exist_ok=True)
     path.write_text("\n".join(lines))
 
@@ -117,7 +134,8 @@ def main() -> None:
     results = evaluate(d)
     print(f"{len(d):,} listings, {d['building'].nunique():,} buildings\n")
     for r in results.itertuples():
-        print(f"{r.model:26s} MAE ${r.mae:5.0f} ± {r.mae_sd:3.0f}   R² {r.r2:5.2f} ± {r.r2_sd:4.2f}")
+        print(f"{r.model:24s} MAE ${r.mae:4.0f} (${r.mae_lo:.0f}-{r.mae_hi:.0f})   "
+              f"R² {r.r2:5.2f} ({r.r2_lo:.2f} to {r.r2_hi:.2f})")
     write_report(results, d)
     print(f"\nWrote {REPORT}")
 

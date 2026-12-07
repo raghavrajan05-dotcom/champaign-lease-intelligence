@@ -27,7 +27,7 @@ def test_units_of_a_building_share_a_group():
 
 
 def test_models_beat_the_baseline_on_learnable_data():
-    res = evaluate(model_table(fake_listings())).set_index("model")
+    res = evaluate(model_table(fake_listings()), repeats=3).set_index("model")
     base = res.loc["Baseline (median rent)", "mae"]
     assert res.loc["Ridge regression", "mae"] < base / 2
     assert res.loc["Gradient boosting", "mae"] < base
