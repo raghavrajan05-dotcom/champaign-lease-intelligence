@@ -18,6 +18,13 @@ checks the data, and publishes it to the site with distance to campus landmarks.
 
 Green Street Realty prices are used with their permission.
 
+## Databricks lakehouse
+`databricks/lease_lakehouse.py` loads every daily scrape into Delta tables on Databricks:
+bronze (raw rows, incremental), silver (per-bed price normalization ported to PySpark, checked
+row for row against the pandas code in `src/normalize.py`), and gold (latest listings, daily
+summary, price changes). It then logs the rent model's cross-validated results and the trained
+model to MLflow. Logic lives in `src/lakehouse.py` and `src/tracking.py`.
+
 ## Run locally
 ```
 pip install -r requirements.txt
