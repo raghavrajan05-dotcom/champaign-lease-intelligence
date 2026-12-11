@@ -571,6 +571,7 @@ name,lat,lon,matched_address
 "1105 W. Main St., Urbana, IL 61801",40.114435407905,-88.222473284706,"1105 W MAIN ST, URBANA, IL, 61801"
 "1005 E Colorado, Urbana, IL 61801",40.094655106064,-88.195574740586,"1005 E COLORADO AVE, URBANA, IL, 61801"
 "Rally Apts, 303 E. Clark St., Champaign, IL 61820",40.115312231167,-88.235313765469,"303 E CLARK ST, CHAMPAIGN, IL, 61820"
+"1313 Queensway Apt B, Champaign, IL 61821",40.143907694342,-88.269254799657,"1313 QUEENS WAY, CHAMPAIGN, IL, 61821"
 "701-703 Hollycrest, 702 Crescent, 2003 W John, Champaign, IL 61821",,,
 Stoneway Condos,,,
 103 Portsmouth 7,,,
@@ -581,6 +582,7 @@ Stoneway Condos,,,
 Colony West,,,
 Twin Oaks,,,
 Windsor Duplexes,,,
+"1901 Karen Ct, Champaign, IL 61822",40.083145383837,-88.278922721653,"1901 KAREN CT, CHAMPAIGN, IL, 61822"
 "Rally Apts, 305 E. Clark, Champaign, IL 61820",,,
 "Stoughton - Goodwin Apts, 1110 W. Stoughton St., Urbana, IL 61801",,,
 "Pomona Dr., Champaign, IL 61822",,,
