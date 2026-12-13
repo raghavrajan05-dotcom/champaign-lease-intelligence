@@ -576,6 +576,8 @@ name,lat,lon,matched_address
 "701-703 Hollycrest, 702 Crescent, 2003 W John, Champaign, IL 61821",,,
 Stoneway Condos,,,
 103 Portsmouth 7,,,
+1107 S Second St,40.105260961618,-88.237679321371,"1107 S 2ND ST, CHAMPAIGN, IL, 61820"
+202 E Green St,40.110289192902,-88.236940110386,"202 E GREEN ST, CHAMPAIGN, IL, 61820"
 3302 Mission Dr,,,
 3401 Fields South Dr,,,
 3402 Mission Dr,,,
