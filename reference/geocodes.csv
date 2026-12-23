@@ -578,6 +578,7 @@ name,lat,lon,matched_address
 "905 S. Second, Champaign, IL 61820",40.107813899782,-88.237094234469,"905 S 2ND ST, CHAMPAIGN, IL, 61820"
 "106 E Healey Street, Champaign, IL 61820",40.11148772482,-88.238538470172,"106 E HEALEY ST, CHAMPAIGN, IL, 61820"
 "1601 Valley Rd, E2, Champaign, IL 61820",40.098033932271,-88.249546504749,"1601 VALLEY RD, CHAMPAIGN, IL, 61820"
+"407 W. White, Apt. #12, Champaign, IL 61820",40.114305091567,-88.248621701357,"407 W WHITE ST, CHAMPAIGN, IL, 61820"
 "JamesCherry - 1709 James Cherry B, Urbana, IL 61802",,,
 "701-703 Hollycrest, 702 Crescent, 2003 W John, Champaign, IL 61821",,,
 Stoneway Condos,,,
@@ -589,10 +590,11 @@ Stoneway Condos,,,
 Colony West,,,
 Twin Oaks,,,
 Windsor Duplexes,,,
+"302 S. Cedar, Urbana, IL 61801",40.110639997007,-88.210263399976,"302 CEDAR ST, URBANA, IL, 61801"
+"907 S Second St, Champaign, IL 61820",40.107788135889,-88.237094065101,"907 S 2ND ST, CHAMPAIGN, IL, 61820"
 "Rally Apts, 305 E. Clark, Champaign, IL 61820",,,
 "Stoughton - Goodwin Apts, 1110 W. Stoughton St., Urbana, IL 61801",,,
 "Pomona Dr., Champaign, IL 61822",,,
-"407 W. White, Apt. #12, Champaign, IL 61820",40.114305091567,-88.248621701357,"407 W WHITE ST, CHAMPAIGN, IL, 61820"
 908.5 S Oak St,,,
 604.5 S 3rd St,,,
 907.5 S Oak St,,,
